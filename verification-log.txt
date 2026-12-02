@@ -1,0 +1,166 @@
+================================================================================
+CAD LAB 10 — VERIFICATION LOG
+Repository: https://github.com/krrishbatra2004-bit/Cloud-native-CICD-lab
+Generated: 2026-12-02 (IST / UTC+05:30)
+================================================================================
+
+--------------------------------------------------------------------------------
+SECTION 1: ENVIRONMENT VERIFICATION (LOCAL WINDOWS HOST)
+--------------------------------------------------------------------------------
+Command:
+  foreach ($c in @('java','mvn','docker','kubectl','k3d','git','gh')) { ... }
+
+Actual Output:
+  java    : C:\Program Files (x86)\Common Files\Oracle\Java\java8path\java.exe
+  mvn     : NOT FOUND
+  docker  : C:\Program Files\Docker\Docker\resources\bin\docker.exe (daemon not running: //./pipe/docker_engine not found)
+  kubectl : C:\Program Files\Docker\Docker\resources\bin\kubectl.exe (Client Version: v1.36.1)
+  k3d     : NOT FOUND
+  git     : C:\Program Files\Git\cmd\git.exe (git version 2.53.0.windows.1)
+  gh      : NOT FOUND
+
+Note: Local Windows host lacks Maven, Java 17 on PATH, k3d, gh, and a running Docker daemon.
+GitHub Actions (ubuntu-latest) executed the full CI/CD pipeline; interactive Codespaces
+verification is required for Sections 2-9 and 13-14 below.
+
+--------------------------------------------------------------------------------
+SECTION 2: MAVEN BUILD AND JUNIT TESTS (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Command to run:
+  mvn -B clean test
+
+(Verified in GitHub Actions Run 46913374601, Job 143574598071: PASSED)
+
+--------------------------------------------------------------------------------
+SECTION 3: DOCKER BUILD (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Command to run:
+  docker build -t order-service:1.0.0-local .
+
+(Verified in GitHub Actions Run 46913374601, Job 143574961531: PASSED)
+
+--------------------------------------------------------------------------------
+SECTION 4: DOCKER CONTAINER EXECUTION (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Commands to run:
+  docker run -d --name test-order -p 8080:8080 -e APP_VERSION=1.0.0-local order-service:1.0.0-local
+  curl -s http://localhost:8080/api/v1/status
+
+--------------------------------------------------------------------------------
+SECTION 5: NON-ROOT USER VERIFICATION (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Commands to run:
+  docker exec test-order whoami
+  docker rm -f test-order
+
+--------------------------------------------------------------------------------
+SECTION 6: KUBERNETES CLUSTER CREATION (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Command to run:
+  k3d cluster create local-cicd -p "8081:30080@server:0" --wait
+
+--------------------------------------------------------------------------------
+SECTION 7: KUBERNETES DEPLOYMENT (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Commands to run:
+  k3d image import order-service:1.0.0-local -c local-cicd
+  kubectl create secret docker-registry ghcr-secret --docker-server=ghcr.io --docker-username=local --docker-password=local --dry-run=client -o yaml | kubectl apply -f -
+  sed -e "s|IMAGE_PLACEHOLDER|order-service:1.0.0-local|g" -e "s|VERSION_PLACEHOLDER|1.0.0-local|g" k8s/deployment.yaml | kubectl apply -f -
+
+--------------------------------------------------------------------------------
+SECTION 8: POD AND SERVICE VERIFICATION (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Commands to run:
+  kubectl rollout status deployment/order-service
+  kubectl get pods -l app=order-service
+  kubectl get services
+  kubectl describe deploy order-service
+
+--------------------------------------------------------------------------------
+SECTION 9: API SMOKE TEST (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Command to run:
+  curl -s http://localhost:8081/api/v1/status
+
+--------------------------------------------------------------------------------
+SECTION 10: SUCCESSFUL GITHUB ACTIONS WORKFLOW
+--------------------------------------------------------------------------------
+Workflow Run: 46913374601 (push to main, commit bf0cfe26d0460bc06c90bd0b477a22d14e89d5ed)
+URL: https://github.com/krrishbatra2004-bit/Cloud-native-CICD-lab/actions/runs/46913374601
+
+Jobs:
+  143574598071 | Stage 1: Compile & JUnit 5 Quality Gate          | completed | success
+  143574961531 | Stage 2: Build & Publish Immutable Image         | completed | success
+  143575597111 | Stage 3: Rolling Deployment & Smoke Verification | completed | success
+
+Stage 3 (deploy-k3d) Observed Output:
+  2026-12-02T15:22:21.8650218Z secret/ghcr-secret created
+  2026-12-02T15:22:22.0218736Z deployment.apps/order-service created
+  2026-12-02T15:22:22.0376044Z service/order-service-svc created
+  2026-12-02T15:22:22.1177648Z Waiting for deployment "order-service" rollout to finish: 0 out of 2 new replicas have been updated...
+  2026-12-02T15:22:22.8039797Z Waiting for deployment "order-service" rollout to finish: 0 of 2 updated replicas are available...
+  2026-12-02T15:22:56.7267671Z Waiting for deployment "order-service" rollout to finish: 1 of 2 updated replicas are available...
+  2026-12-02T15:22:56.7770369Z deployment "order-service" successfully rolled out
+  NAME                            READY   STATUS    RESTARTS   AGE   IP          NODE                    NOMINATED NODE   READINESS GATES
+  order-service-cfdf57969-67hvp   1/1     Running   0          34s   10.42.0.8   k3d-cicd-lab-server-0   <none>           <none>
+  order-service-cfdf57969-wsbmt   1/1     Running   0          34s   10.42.0.7   k3d-cicd-lab-server-0   <none>           <none>
+  2026-12-02T15:22:56.9085508Z Smoke Test Passed: {"version":"bf0cfe2","service":"order-service","status":"OPERATIONAL"}
+
+--------------------------------------------------------------------------------
+SECTION 11: GHCR IMAGE PUBLICATION
+--------------------------------------------------------------------------------
+Workflow Run: 46913374601, Job 143574961531
+Observed Output:
+  2026-12-02T15:21:46.3351360Z #18 naming to ghcr.io/krrishbatra2004-bit/cloud-native-cicd-lab:bf0cfe2 done
+  2026-12-02T15:21:46.3351659Z #18 unpacking to ghcr.io/krrishbatra2004-bit/cloud-native-cicd-lab:bf0cfe2 0.1s done
+  2026-12-02T15:21:46.4183302Z The push refers to repository [ghcr.io/krrishbatra2004-bit/cloud-native-cicd-lab]
+  2026-12-02T15:21:50.8834144Z bf0cfe2: digest: sha256:dc3861102b56df9157169b83d611990bd0cd1a7dfc6f92392f441c596eadfb63 size: 856
+
+--------------------------------------------------------------------------------
+SECTION 12: FAILED PULL REQUEST QUALITY GATE (FAULT-INJECTION DRILL)
+--------------------------------------------------------------------------------
+Branch: test/broken-status (commit 8a7e74f33f87885fe778f3fa845bb498555fd0fb)
+Pull Request: https://github.com/krrishbatra2004-bit/Cloud-native-CICD-lab/pull/1 (state: open)
+Workflow Run: 46914834372
+
+Jobs:
+  143579839198 | Stage 1: Compile & JUnit 5 Quality Gate          | completed | failure
+  143580026696 | Stage 2: Build & Publish Immutable Image         | completed | skipped
+  143580028671 | Stage 3: Rolling Deployment & Smoke Verification | completed | skipped
+
+Observed JUnit 5 Failure Output (Job 143579839198):
+  2026-12-02T15:27:50.4145711Z [ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 2.737 s <<< FAILURE! -- in com.cloudlab.app.OrderApplicationTest
+  2026-12-02T15:27:50.4155106Z [ERROR] com.cloudlab.app.OrderApplicationTest.shouldReturnOperationalStatus -- Time elapsed: 0.016 s <<< FAILURE!
+  2026-12-02T15:27:50.4164982Z java.lang.AssertionError: JSON path "$.status" expected:<OPERATIONAL> but was:<DEGRADED>
+  2026-12-02T15:27:50.4174672Z 	at com.cloudlab.app.OrderApplicationTest.shouldReturnOperationalStatus(OrderApplicationTest.java:25)
+  2026-12-02T15:27:50.4567112Z [ERROR] Failures:
+  2026-12-02T15:27:50.4567739Z [ERROR]   OrderApplicationTest.shouldReturnOperationalStatus:25 JSON path "$.status" expected:<OPERATIONAL> but was:<DEGRADED>
+  2026-12-02T15:27:50.4568611Z [ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0
+
+--------------------------------------------------------------------------------
+SECTION 13: KUBERNETES ROLLBACK DRILL (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Commands to run:
+  kubectl set image deployment/order-service order-service=order-service:broken-tag
+  kubectl rollout status deployment/order-service --timeout=60s
+  kubectl rollout history deployment/order-service
+  kubectl rollout undo deployment/order-service
+  kubectl rollout status deployment/order-service
+
+--------------------------------------------------------------------------------
+SECTION 14: FINAL APPLICATION HEALTH VERIFICATION (LOCAL / CODESPACES)
+--------------------------------------------------------------------------------
+[PENDING — EXECUTE IN GITHUB CODESPACES]
+Commands to run:
+  kubectl get pods -l app=order-service
+  curl -s http://localhost:8081/api/v1/status
+================================================================================
