@@ -25,7 +25,7 @@ public class OrderApplication {
         String version = System.getenv().getOrDefault("APP_VERSION", "1.0.0-local");
         return Map.of(
                 "service", "order-service",
-                "status", "OPERATIONAL",
+                "status", "DEGRADED",
                 "version", version
         );
     }
